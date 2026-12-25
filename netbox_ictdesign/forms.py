@@ -7,9 +7,9 @@ class LocationProfileForm(NetBoxModelForm):
         fields = (
             'location',
             'profile_type',
-            'area_square_feet',
-            'ceiling_height_feet',
-            'floor_loading_capacity_psf',
+            'area', 'area_unit',
+            'ceiling_height', 'ceiling_height_unit',
+            'floor_load', 'floor_load_unit',
             'tags',
         )
 

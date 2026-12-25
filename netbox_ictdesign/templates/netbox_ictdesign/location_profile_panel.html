@@ -1,0 +1,46 @@
+<div class="card">
+  <h5 class="card-header">
+    Architectural Profile
+    
+    {% if profile %}
+    <div class="card-actions">
+      <a href="{% url 'plugins:netbox_ictdesign:locationprofile_edit' pk=profile.pk %}?return_url={{ object.get_absolute_url }}" class="btn btn-ghost-primary btn-sm">
+        <i class="mdi mdi-pencil" aria-hidden="true"></i> Edit
+      </a>
+    </div>
+    {% endif %}
+  </h5>
+  
+  <div class="card-body">
+    {% if profile %}
+    <table class="table table-hover attr-table">
+      <tr>
+        <th scope="row">Profile Type</th>
+        <td>{{ profile.get_profile_type_display }}</td>
+      </tr>
+      <tr>
+        <th scope="row">Area</th>
+        <td>{% if profile.area is not None %}{{ profile.area }} {{ profile.get_area_unit_display }}{% else %}—{% endif %}</td>
+      </tr>
+      <tr>
+        <th scope="row">Ceiling Height</th>
+        <td>{% if profile.ceiling_height is not None %}{{ profile.ceiling_height }} {{ profile.get_ceiling_height_unit_display }}{% else %}—{% endif %}</td>
+      </tr>
+      <tr>
+        <th scope="row">Floor Load</th>
+        <td>{% if profile.floor_load is not None %}{{ profile.floor_load }} {{ profile.get_floor_load_unit_display }}{% else %}—{% endif %}</td>
+      </tr>
+    </table>
+    
+    {% else %}
+    <div class="text-muted">
+      No architectural profile defined for this location.
+      <div class="mt-3">
+        <a href="{% url 'plugins:netbox_ictdesign:locationprofile_add' %}?location={{ object.pk }}&return_url={{ object.get_absolute_url }}" class="btn btn-primary btn-sm">
+          <i class="mdi mdi-plus-thick" aria-hidden="true"></i> Create Profile
+        </a>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>

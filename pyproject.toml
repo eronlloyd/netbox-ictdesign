@@ -3,32 +3,30 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "netbox-facilities"
-version = "0.1.0"
-description = "BICSI 002 Facility, Structural, and MEP management for NetBox"
+name = "netbox-ictdesign"
+version = "0.2.0"
+description = "ICT design in NetBox, built on ictdesign: BICSI 002 facilities and CONA/CONE optical design"
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE.md"]
 authors = [{ name = "Telecom Craft" }]
-requires-python = ">=3.12"
-dependencies = []
+requires-python = ">=3.14"
+dependencies = ["ictdesign>=0.5"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Framework :: Django",
     "Intended Audience :: Developers",
     "Natural Language :: English",
     "Programming Language :: Python :: 3 :: Only",
-    "Programming Language :: Python :: 3.12",
-    "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
 ]
 
 [project.urls]
-Repository = "https://github.com/eronlloyd/netbox-facilities"
-Issues = "https://github.com/eronlloyd/netbox-facilities/issues"
+Repository = "https://github.com/eronlloyd/netbox-ictdesign"
+Issues = "https://github.com/eronlloyd/netbox-ictdesign/issues"
 
 [tool.setuptools.packages.find]
-include = ["netbox_facilities*"]
+include = ["netbox_ictdesign*"]
 
 [tool.setuptools.package-data]
-netbox_facilities = ["templates/netbox_facilities/*.html"]
+netbox_ictdesign = ["templates/netbox_ictdesign/*.html"]

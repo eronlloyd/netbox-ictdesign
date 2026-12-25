@@ -12,14 +12,13 @@ class LocationProfileTable(NetBoxTable):
         model = LocationProfile
         # The fields available to be shown in the table
         fields = (
-            'pk', 'id', 'location', 'profile_type', 
-            'area_square_feet', 'ceiling_height_feet',
-            'floor_loading_capacity_psf', 'actions',
+            'pk', 'id', 'location', 'profile_type',
+            'area', 'area_unit', 'ceiling_height', 'ceiling_height_unit',
+            'floor_load', 'floor_load_unit', 'actions',
         )
         # The columns that show up by default when a user first loads the page
         default_columns = (
-            'location', 'profile_type', 'area_square_feet', 
-            'floor_loading_capacity_psf'
+            'location', 'profile_type', 'area', 'area_unit', 'floor_load', 'floor_load_unit'
         )
 
 # class SiteRiskProfileTable(NetBoxTable):

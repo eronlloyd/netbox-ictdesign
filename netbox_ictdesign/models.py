@@ -4,6 +4,8 @@ from django.db import models
 from netbox.models import NetBoxModel
 from utilities.choices import ChoiceSet
 
+from .utils import convert_uom
+
 
 class LengthUnitChoices(ChoiceSet):
     # Imperial
@@ -295,35 +297,51 @@ class LocationProfileTypeChoices(ChoiceSet):
 
 
 class LocationProfile(NetBoxModel):
-    # The magical link to NetBox's built-in Location
+    """A location's architectural and structural profile. Each quantity is entered in a unit of
+    the user's choice and also kept in metric (m², mm, kN/m²), the units ictdesign uses."""
+
     location = models.OneToOneField(
         to='dcim.Location',
         on_delete=models.CASCADE,
         related_name='profile'
     )
-    
-    # The Structural Designation
     profile_type = models.CharField(
         max_length=50,
         choices=LocationProfileTypeChoices,
         default=LocationProfileTypeChoices.TYPE_ROOM,
         help_text="The architectural designation of this location space"
     )
-    
-    # Spatial Metrics (for your BICSI volume/capacity calculations)
-    area_square_feet = models.DecimalField(
-        max_digits=10, decimal_places=2, null=True, blank=True,
-        help_text="Usable area in square feet"
+
+    area = models.DecimalField(
+        max_digits=12, decimal_places=2, null=True, blank=True,
+        help_text="Usable floor area"
     )
-    ceiling_height_feet = models.DecimalField(
-        max_digits=5, decimal_places=2, null=True, blank=True,
+    area_unit = models.CharField(
+        max_length=10, choices=AreaUnitChoices, default=AreaUnitChoices.UNIT_SQ_M, blank=True
+    )
+    _area_m2 = models.DecimalField(max_digits=16, decimal_places=4, null=True, blank=True, editable=False)
+
+    ceiling_height = models.DecimalField(
+        max_digits=8, decimal_places=2, null=True, blank=True,
         help_text="Height from finished floor to dropped ceiling or deck"
     )
-    
-    # Structural Limits
-    floor_loading_capacity_psf = models.PositiveIntegerField(
-        null=True, blank=True,
-        help_text="Maximum structural floor load limit (lbs/sqft)"
+    ceiling_height_unit = models.CharField(
+        max_length=10, choices=LengthUnitChoices, default=LengthUnitChoices.UNIT_METER, blank=True
+    )
+    _ceiling_height_mm = models.DecimalField(
+        max_digits=16, decimal_places=4, null=True, blank=True, editable=False
+    )
+
+    floor_load = models.DecimalField(
+        max_digits=10, decimal_places=2, null=True, blank=True,
+        help_text="Maximum structural floor load"
+    )
+    floor_load_unit = models.CharField(
+        max_length=10, choices=StructuralLoadUnitChoices, default=StructuralLoadUnitChoices.UNIT_KPA,
+        blank=True
+    )
+    _floor_load_kn_m2 = models.DecimalField(
+        max_digits=16, decimal_places=4, null=True, blank=True, editable=False
     )
 
     class Meta:
@@ -331,3 +349,27 @@ class LocationProfile(NetBoxModel):
 
     def __str__(self):
         return f"{self.location.name} ({self.get_profile_type_display()})"
+
+    def save(self, *args, **kwargs):
+        def base(category, value, unit, to_unit):
+            return convert_uom(category, value, unit, to_unit) if value is not None and unit else None
+
+        self._area_m2 = base('area', self.area, self.area_unit, AreaUnitChoices.UNIT_SQ_M)
+        height_m = base('length', self.ceiling_height, self.ceiling_height_unit, LengthUnitChoices.UNIT_METER)
+        self._ceiling_height_mm = None if height_m is None else height_m * 1000
+        # kPa and kN/m² are the same unit
+        self._floor_load_kn_m2 = base('load', self.floor_load, self.floor_load_unit,
+                                      StructuralLoadUnitChoices.UNIT_KPA)
+        super().save(*args, **kwargs)
+
+    @property
+    def area_m2(self):
+        return self._area_m2
+
+    @property
+    def ceiling_height_mm(self):
+        return self._ceiling_height_mm
+
+    @property
+    def floor_load_kn_m2(self):
+        return self._floor_load_kn_m2

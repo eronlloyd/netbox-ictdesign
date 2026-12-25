@@ -1,4 +1,4 @@
-# NetBox with this plugin and ictdesigntools installed, for the integration workflow only.
+# NetBox with this plugin and ictdesign installed, for the integration workflow only.
 ARG NETBOX_TAG=v4.7.7
 FROM netboxcommunity/netbox:${NETBOX_TAG}
 COPY dist /src/dist

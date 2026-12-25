@@ -1,1 +1,1 @@
-PLUGINS = ["netbox_facilities"]
+PLUGINS = ["netbox_ictdesign"]

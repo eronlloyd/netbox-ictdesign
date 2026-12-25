@@ -1,5 +1,3 @@
-from unittest import skipUnless
-
 from django.test import TestCase
 from .models import OperationalRequirementProfile
 
@@ -69,7 +67,7 @@ from django.urls import reverse
 from dcim.models import Location, Site
 from users.models import User
 
-from .models import LocationProfile
+from .models import LocationProfile, SiteProfile
 
 
 class PluginViewsTest(TestCase):
@@ -82,7 +80,7 @@ class PluginViewsTest(TestCase):
         cls.location = Location.objects.create(site=cls.site, name='Hall 1', slug='hall-1')
         cls.bare = Location.objects.create(site=cls.site, name='Hall 2', slug='hall-2')
         cls.profile = LocationProfile.objects.create(
-            location=cls.location, profile_type='room', area_square_feet=1200,
+            location=cls.location, profile_type='room', area=1200, area_unit='sqft',
         )
 
     def setUp(self):
@@ -106,7 +104,7 @@ class PluginViewsTest(TestCase):
         self.assertNotContains(self.get(self.site.get_absolute_url()), 'Architectural Profile')
 
     def test_location_profile_views(self):
-        name = 'plugins:netbox_facilities:locationprofile'
+        name = 'plugins:netbox_ictdesign:locationprofile'
         self.assertContains(self.get(reverse(f'{name}_list')), 'Hall 1')
         self.assertContains(self.get(self.profile.get_absolute_url()), 'Structural Profile')
         self.get(reverse(f'{name}_add'))
@@ -114,28 +112,22 @@ class PluginViewsTest(TestCase):
         self.get(reverse(f'{name}_delete', kwargs={'pk': self.profile.pk}))
 
     def test_add_location_profile(self):
-        response = self.client.post(reverse('plugins:netbox_facilities:locationprofile_add'), {
-            'location': self.bare.pk, 'profile_type': 'cac', 'area_square_feet': '400',
+        response = self.client.post(reverse('plugins:netbox_ictdesign:locationprofile_add'), {
+            'location': self.bare.pk, 'profile_type': 'cac', 'area': '40', 'area_unit': 'sqm',
+            'ceiling_height_unit': 'm', 'floor_load_unit': 'kpa',
         })
         self.assertEqual(response.status_code, 302)
         self.assertEqual(self.bare.profile.profile_type, 'cac')
 
 
-try:
-    import ictdesigntools
-except ImportError:  # the plugin does not need it yet; the integration workflow installs it
-    ictdesigntools = None
-
-
-@skipUnless(ictdesigntools, 'ictdesigntools is not installed')
 class IctDesignToolsTest(TestCase):
-    """A layout from ictdesigntools, loaded as NetBox locations with location profiles, in the
+    """A layout from ictdesign, loaded as NetBox locations with location profiles, in the
     NetBox process the plugin runs in."""
 
     def test_layout_to_location_profiles(self):
-        from ictdesigntools.spaces.floor import Floor, Layout, Space, rect
-        from ictdesigntools.spaces.netbox import to_netbox
-        from ictdesigntools.units import M_PER_FT, m_to_ft
+        from ictdesign.spaces.floor import Floor, Layout, Space, rect
+        from ictdesign.spaces.netbox import to_netbox
+        from ictdesign.units import M_PER_FT, m_to_ft
 
         floor = Floor('Data hall 1', rect(0, 0, 30000, 20000))
         mda = Space('mda', 'MDA', rect(0, 0, 6000, 5000), ceiling_mm=3600)
@@ -152,11 +144,42 @@ class IctDesignToolsTest(TestCase):
         room = made['data-hall-1-mda']
         LocationProfile.objects.create(
             location=room, profile_type='room',
-            area_square_feet=round(mda.area_m2 / M_PER_FT**2, 2),
-            ceiling_height_feet=round(m_to_ft(mda.ceiling_mm / 1000), 2),
+            area=round(mda.area_m2 / M_PER_FT**2, 2), area_unit='sqft',
+            ceiling_height=round(m_to_ft(mda.ceiling_mm / 1000), 2), ceiling_height_unit='ft',
         )
 
         room.refresh_from_db()
         self.assertEqual(room.parent, made['data-hall-1'])
-        self.assertEqual(float(room.profile.area_square_feet), 322.92)  # 30 m²
-        self.assertEqual(float(room.profile.ceiling_height_feet), 11.81)  # 3.6 m
+        self.assertEqual(float(room.profile.area), 322.92)  # 30 m², entered in square feet
+        self.assertAlmostEqual(float(room.profile.area_m2), mda.area_m2, places=2)
+        self.assertAlmostEqual(float(room.profile.ceiling_height_mm), mda.ceiling_mm, delta=1)
+
+
+class LocationProfileUnitsTest(TestCase):
+    """Each quantity is kept in metric, whatever unit it was entered in."""
+
+    def test_metric_base(self):
+        site = Site.objects.create(name='Units', slug='units')
+        loc = Location.objects.create(site=site, name='Room', slug='room')
+        p = LocationProfile.objects.create(
+            location=loc, area=100, area_unit='sqft', ceiling_height=10, ceiling_height_unit='ft',
+            floor_load=150, floor_load_unit='psf',
+        )
+        self.assertAlmostEqual(float(p.area_m2), 9.2903, places=3)
+        self.assertAlmostEqual(float(p.ceiling_height_mm), 3048, places=1)
+        self.assertAlmostEqual(float(p.floor_load_kn_m2), 7.18, places=2)  # 150 psf
+
+    def test_empty(self):
+        site = Site.objects.create(name='Empty', slug='empty')
+        loc = Location.objects.create(site=site, name='Room', slug='room')
+        p = LocationProfile.objects.create(location=loc)
+        self.assertIsNone(p.area_m2)
+        self.assertIsNone(p.floor_load_kn_m2)
+
+
+class SiteProfileTest(TestCase):
+    def test_area_in_square_meters(self):
+        site = Site.objects.create(name='Campus', slug='campus')
+        p = SiteProfile.objects.create(site=site, total_building_area=1000,
+                                       total_building_area_unit='sqft')
+        self.assertAlmostEqual(float(p._total_building_area_sqm), 92.903, places=2)

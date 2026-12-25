@@ -1,11 +1,15 @@
 # Compatibility Matrix
 
-| Release | Minimum NetBox Version | Maximum NetBox Version | Tested with |
-|---------|------------------------|------------------------|-------------|
-| 0.1.0   | 4.7.0                  | 4.7.x                  | 4.7.7       |
+| Release | Minimum NetBox Version | Maximum NetBox Version | Python | Tested with |
+|---------|------------------------|------------------------|--------|-------------|
+| 0.2.0   | 4.7.0                  | 4.7.x                  | 3.14   | 4.7.7       |
+| 0.1.0   | 4.7.0                  | 4.7.x                  | 3.12+  | 4.7.7       |
+
+0.1.0 was named netbox-facilities. 0.2.0 renames it netbox-ictdesign (module
+`netbox_ictdesign`) and starts its migrations over, so 0.1.0 data does not carry over.
 
 The [NetBox integration workflow](.github/workflows/netbox.yml) runs the plugin's tests in a
 throwaway NetBox for the pinned release above and for the latest `netboxcommunity/netbox`
 image, nightly and on every pull request. It installs
-[ictdesigntools](https://github.com/eronlloyd/ictdesigntools) alongside the plugin and loads one
+[ictdesign](https://github.com/eronlloyd/ictdesign) with the plugin and loads one
 of its GPU cluster builds through the REST API with the plugin loaded.

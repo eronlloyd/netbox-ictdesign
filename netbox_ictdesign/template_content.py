@@ -1,5 +1,6 @@
 from django.core.exceptions import ObjectDoesNotExist
 from netbox.plugins import PluginTemplateExtension
+from netbox.plugins.utils import get_plugin_config
 
 class LocationProfilePanel(PluginTemplateExtension):
     # This tells NetBox exactly which core model's view we want to modify
@@ -17,9 +18,9 @@ class LocationProfilePanel(PluginTemplateExtension):
             profile = None
 
         # Pass the profile to our custom HTML template
-        return self.render('netbox_facilities/location_profile_panel.html', extra_context={
+        return self.render('netbox_ictdesign/location_profile_panel.html', extra_context={
             'profile': profile,
         })
 
-# Register the extension with NetBox
-template_extensions = [LocationProfilePanel]
+# Register the extensions with NetBox; each half's only when it is switched on
+template_extensions = [LocationProfilePanel] if get_plugin_config('netbox_ictdesign', 'facilities') else []

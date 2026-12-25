@@ -1,13 +1,13 @@
 name: NetBox integration
-# Installs the plugin and ictdesigntools in a throwaway NetBox (Docker), runs the plugin's tests
-# there, then loads an ictdesigntools GPU cluster build through the REST API with the plugin
+# Installs the plugin and ictdesign in a throwaway NetBox (Docker), runs the plugin's tests
+# there, then loads an ictdesign GPU cluster build through the REST API with the plugin
 # loaded. Against a pinned NetBox release and the latest image. Never talks to a real NetBox.
 on:
   push:
     branches: [main]
   pull_request:
   schedule:
-    - cron: "41 6 * * *"  # catches a new NetBox release or an ictdesigntools change
+    - cron: "41 6 * * *"  # catches a new NetBox release or an ictdesign change
   workflow_dispatch:
 permissions:
   contents: read
@@ -30,14 +30,14 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/checkout@v7
         with:
-          repository: eronlloyd/ictdesigntools
-          path: ictdesigntools
+          repository: eronlloyd/ictdesign
+          path: ictdesign
       - uses: astral-sh/setup-uv@v7
       - name: Build wheels
         run: |
           uv build --wheel -o .github/netbox/dist .
-          uv build --wheel -o .github/netbox/dist ictdesigntools
-          echo "ictdesigntools $(git -C ictdesigntools rev-parse --short HEAD)"
+          uv build --wheel -o .github/netbox/dist ictdesign
+          echo "ictdesign $(git -C ictdesign rev-parse --short HEAD)"
       - name: Build the NetBox image
         run: |
           docker build --pull --build-arg NETBOX_TAG=${{ matrix.netbox }} -t netbox-ci .github/netbox
@@ -76,9 +76,9 @@ jobs:
       - name: Plugin tests in NetBox
         run: |
           docker exec -w /opt/netbox/netbox netbox \
-            /opt/netbox/venv/bin/python manage.py test netbox_facilities --noinput -v 2
-      - name: Load an ictdesigntools build with the plugin loaded
-        working-directory: ictdesigntools
+            /opt/netbox/venv/bin/python manage.py test netbox_ictdesign --noinput -v 2
+      - name: Load an ictdesign build with the plugin loaded
+        working-directory: ictdesign
         run: |
           uv sync --locked
           uv run python scripts/netbox_roundtrip.py dgx-h100

@@ -16,16 +16,16 @@
               <td>{{ object.get_profile_type_display }}</td>
             </tr>
             <tr>
-              <th scope="row">Area (Sq Ft)</th>
-              <td>{{ object.area_square_feet|default:"—" }}</td>
+              <th scope="row">Area</th>
+              <td>{% if object.area is not None %}{{ object.area }} {{ object.get_area_unit_display }}{% else %}—{% endif %}</td>
             </tr>
             <tr>
-              <th scope="row">Ceiling Height (Ft)</th>
-              <td>{{ object.ceiling_height_feet|default:"—" }}</td>
+              <th scope="row">Ceiling Height</th>
+              <td>{% if object.ceiling_height is not None %}{{ object.ceiling_height }} {{ object.get_ceiling_height_unit_display }}{% else %}—{% endif %}</td>
             </tr>
             <tr>
-              <th scope="row">Floor Loading (PSF)</th>
-              <td>{{ object.floor_loading_capacity_psf|default:"—" }}</td>
+              <th scope="row">Floor Load</th>
+              <td>{% if object.floor_load is not None %}{{ object.floor_load }} {{ object.get_floor_load_unit_display }}{% else %}—{% endif %}</td>
             </tr>
           </table>
         </div>
