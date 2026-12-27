@@ -3,6 +3,7 @@ from netbox.plugins import PluginTemplateExtension
 from netbox.plugins.utils import get_plugin_config
 
 from .checks import check_power_feed, check_rack
+from .copper import channels_through, check_poe
 
 
 class LocationProfilePanel(PluginTemplateExtension):
@@ -41,7 +42,34 @@ class PowerFeedCheckPanel(PluginTemplateExtension):
         })
 
 
+class CableCheckPanel(PluginTemplateExtension):
+    """The twisted-pair channels a cable is part of, against their category's limits."""
+
+    models = ['dcim.cable']
+
+    def right_page(self):
+        cable = self.context['object']
+        if not (cable.type or '').startswith('cat'):
+            return ''
+        return self.render('netbox_ictdesign/inc/cable_check.html', extra_context={
+            'channels': channels_through(cable),
+        })
+
+
+class PoECheckPanel(PluginTemplateExtension):
+    """A switch's PoE ports against its PSE type and budget, on the device's page."""
+
+    models = ['dcim.device']
+
+    def right_page(self):
+        check = check_poe(self.context['object'])
+        if check is None:
+            return ''
+        return self.render('netbox_ictdesign/inc/poe_check.html', extra_context={'check': check})
+
+
 # Register the extensions with NetBox; each half's only when it is switched on
 template_extensions = []
 if get_plugin_config('netbox_ictdesign', 'facilities'):
-    template_extensions += [LocationProfilePanel, RackCheckPanel, PowerFeedCheckPanel]
+    template_extensions += [LocationProfilePanel, RackCheckPanel, PowerFeedCheckPanel, CableCheckPanel,
+                            PoECheckPanel]

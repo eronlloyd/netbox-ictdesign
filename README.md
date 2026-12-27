@@ -54,7 +54,19 @@ The facilities half checks what NetBox already holds, with no data entry:
 - **Power feeds**: the allocated draw downstream of a feed, as NetBox sums it, against the
   feed's available power.
 
-Each rack and power feed page shows a *Design check* panel. **ICT Design > Design health**
+- **Copper channels**: every complete cable path between two interfaces over Category 5e, 6
+  or 6A cable, checked against its category's channel limits by
+  `ictdesign.copper.transmission`: length, horizontal cable and cords, connections, insertion
+  loss, delay and skew. A cable between two rear ports is horizontal cable; any other cable is
+  a cord, taken as 24 AWG. Each front port in the path is one mated connection. The weakest
+  cable sets the category.
+- **PoE**: each PoE port (`poe_mode` PSE) against the powered device at the other end of its
+  channel, over that channel's length, by `ictdesign.power.poe`. The device's class is the
+  highest its NetBox PoE type allows. Give the switch, or its device type, a decimal custom
+  field `poe_budget_w` to check the total against the switch's budget.
+
+Each rack and power feed page shows a *Design check* panel, each twisted-pair cable a
+*Channel check* and each PoE switch a *PoE check*. **ICT Design > Design health**
 lists every problem in the latest report, which runs once a day and on demand with *Run now*
 (this needs permission to add jobs). The report is kept in its job's data, so it changes
 nothing in NetBox.
