@@ -15,8 +15,9 @@
     </div>
     {% if job %}
       <div class="card-body">
-        Last run {{ job.completed }}: checked {{ report.checked.racks }} racks and
-        {{ report.checked.power_feeds }} power feeds, found
+        Last run {{ job.completed }}: checked {{ report.checked.racks }} racks,
+        {{ report.checked.power_feeds }} power feeds, {{ report.checked.channels|default:0 }} copper
+        channels and {{ report.checked.poe_switches|default:0 }} PoE switches, found
         {{ report.errors }} error{{ report.errors|pluralize }} and
         {{ report.warnings }} warning{{ report.warnings|pluralize }}.
         <a href="{{ job.get_absolute_url }}">Job log</a>

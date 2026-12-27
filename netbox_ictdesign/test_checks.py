@@ -85,7 +85,7 @@ class ChecksTest(TestCase):
         job = Job.objects.create(name=NAME, job_id=uuid.uuid4())
         DesignHealthReport(job).run()
         data = job.data
-        self.assertEqual(data['checked'], {'racks': 1, 'power_feeds': 2})
+        self.assertEqual((data['checked']['racks'], data['checked']['power_feeds']), (1, 2))
         self.assertEqual(data['errors'], 2)
         self.assertEqual({p['kind'] for p in data['problems']}, {'power', 'cooling'})
         self.assertEqual(data['problems'][0]['url'], self.rack.get_absolute_url())

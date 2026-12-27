@@ -1,0 +1,14 @@
+<div class="card">
+  <h2 class="card-header">PoE check</h2>
+  <table class="table table-hover attr-table">
+    <tr><th scope="row">Powered ports</th><td>{{ check.ports|length }}</td></tr>
+    <tr>
+      <th scope="row">Demand by class</th>
+      <td>
+        {{ check.demand_w|floatformat:"-1" }} W
+        {% if check.budget_w is not None %}of a {{ check.budget_w|floatformat:"-1" }} W budget{% else %}<span class="text-muted">(no <code>poe_budget_w</code> recorded)</span>{% endif %}
+      </td>
+    </tr>
+  </table>
+  {% include 'netbox_ictdesign/inc/problems.html' with problems=check.problems %}
+</div>
