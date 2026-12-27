@@ -17,7 +17,13 @@ class ICTDesignConfig(PluginConfig):
     default_settings = {
         'facilities': True,
         'optical': True,
+        # Run the design health report once a day (facilities half).
+        'health_report': True,
     }
+
+    def ready(self):
+        super().ready()
+        from . import jobs  # noqa: F401 (registers the daily health report)
 
 
 config = ICTDesignConfig

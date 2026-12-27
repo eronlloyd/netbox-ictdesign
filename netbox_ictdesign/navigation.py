@@ -13,8 +13,13 @@ location_profile_item = PluginMenuItem(
     ],
 )
 
+health_item = PluginMenuItem(
+    link='plugins:netbox_ictdesign:health',
+    link_text='Design health',
+)
+
 groups = []
 if get_plugin_config('netbox_ictdesign', 'facilities'):
-    groups.append(('Facilities', (location_profile_item,)))
+    groups.append(('Facilities', (health_item, location_profile_item)))
 
 menu = PluginMenu(label='ICT Design', groups=tuple(groups), icon_class='mdi mdi-domain') if groups else None

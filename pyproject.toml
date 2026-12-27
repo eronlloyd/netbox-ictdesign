@@ -10,14 +10,16 @@ readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE.md"]
 authors = [{ name = "Telecom Craft" }]
-requires-python = ">=3.14"
-dependencies = ["ictdesign>=0.5"]
+requires-python = ">=3.12"
+dependencies = ["ictdesign>=0.6.1"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Framework :: Django",
     "Intended Audience :: Developers",
     "Natural Language :: English",
     "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
 ]
 
@@ -29,4 +31,4 @@ Issues = "https://github.com/eronlloyd/netbox-ictdesign/issues"
 include = ["netbox_ictdesign*"]
 
 [tool.setuptools.package-data]
-netbox_ictdesign = ["templates/netbox_ictdesign/*.html"]
+netbox_ictdesign = ["templates/netbox_ictdesign/*.html", "templates/netbox_ictdesign/inc/*.html"]

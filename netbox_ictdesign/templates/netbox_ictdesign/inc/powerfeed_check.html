@@ -1,0 +1,16 @@
+<div class="card">
+  <h2 class="card-header">Design check</h2>
+  <table class="table table-hover attr-table">
+    <tr>
+      <th scope="row">Load</th>
+      <td>
+        {% if check.allocated_w is not None %}
+          {{ check.allocated_w|floatformat:0 }} W allocated of {{ check.available_w|floatformat:0 }} W available ({{ check.load_pct|floatformat:0 }}%)
+        {% else %}
+          <span class="text-muted">Not connected to a power port</span>
+        {% endif %}
+      </td>
+    </tr>
+  </table>
+  {% include 'netbox_ictdesign/inc/problems.html' with problems=check.problems %}
+</div>

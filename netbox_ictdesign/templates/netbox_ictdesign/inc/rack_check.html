@@ -1,0 +1,29 @@
+{% load helpers %}
+<div class="card">
+  <h2 class="card-header">Design check</h2>
+  <table class="table table-hover attr-table">
+    <tr>
+      <th scope="row">Space used</th>
+      <td>{{ check.report.u_used|floatformat:"-1" }} of {{ check.report.u_total }} U ({{ check.report.utilization_pct|floatformat:0 }}%)</td>
+    </tr>
+    <tr>
+      <th scope="row">Weight</th>
+      <td>{{ check.report.weight_kg|floatformat:0 }} kg{% if check.report.max_weight_kg %} of {{ check.report.max_weight_kg|floatformat:0 }} kg{% endif %}</td>
+    </tr>
+    <tr>
+      <th scope="row">Power</th>
+      <td>
+        {{ check.report.allocated_w|floatformat:0 }} W allocated
+        {% if check.report.power_budget_w %}of {{ check.report.power_budget_w|floatformat:0 }} W from primary feeds ({{ check.power_pct|floatformat:0 }}%){% else %}<span class="text-muted">(no active primary power feed)</span>{% endif %}
+      </td>
+    </tr>
+    <tr>
+      <th scope="row">Heat</th>
+      <td>
+        {{ check.heat_w|floatformat:0 }} W
+        {% if check.cooling_w %}of {{ check.cooling_w|floatformat:0 }} W of cooling ({{ check.cooling_pct|floatformat:0 }}%){% else %}<span class="text-muted">(no cooling capacity recorded)</span>{% endif %}
+      </td>
+    </tr>
+  </table>
+  {% include 'netbox_ictdesign/inc/problems.html' with problems=check.problems %}
+</div>
