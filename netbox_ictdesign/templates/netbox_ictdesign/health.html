@@ -1,0 +1,46 @@
+{% extends 'base/layout.html' %}
+
+{% block title %}Design health{% endblock %}
+
+{% block content %}
+  <div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <h2 class="card-title m-0">Design health report</h2>
+      <form method="post">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary"{% if pending %} disabled{% endif %}>
+          <i class="mdi mdi-play"></i> {% if pending %}Queued{% else %}Run now{% endif %}
+        </button>
+      </form>
+    </div>
+    {% if job %}
+      <div class="card-body">
+        Last run {{ job.completed }}: checked {{ report.checked.racks }} racks and
+        {{ report.checked.power_feeds }} power feeds, found
+        {{ report.errors }} error{{ report.errors|pluralize }} and
+        {{ report.warnings }} warning{{ report.warnings|pluralize }}.
+        <a href="{{ job.get_absolute_url }}">Job log</a>
+      </div>
+      {% if report.problems %}
+        <table class="table table-hover">
+          <thead>
+            <tr><th>Severity</th><th>Object</th><th>Kind</th><th>Problem</th><th>Source</th></tr>
+          </thead>
+          <tbody>
+            {% for p in report.problems %}
+              <tr>
+                <td><span class="badge text-bg-{% if p.severity == 'error' %}red{% else %}yellow{% endif %}">{{ p.severity }}</span></td>
+                <td><a href="{{ p.url }}">{{ p.object }}</a></td>
+                <td>{{ p.kind }}</td>
+                <td>{{ p.message }}</td>
+                <td class="small text-muted">{{ p.source }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% endif %}
+    {% else %}
+      <div class="card-body text-muted">The report hasn't run yet. It runs once a day, or now with the button.</div>
+    {% endif %}
+  </div>
+{% endblock %}

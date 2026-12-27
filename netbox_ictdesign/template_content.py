@@ -2,25 +2,46 @@ from django.core.exceptions import ObjectDoesNotExist
 from netbox.plugins import PluginTemplateExtension
 from netbox.plugins.utils import get_plugin_config
 
+from .checks import check_power_feed, check_rack
+
+
 class LocationProfilePanel(PluginTemplateExtension):
-    # This tells NetBox exactly which core model's view we want to modify
     models = ['dcim.location']
 
-    # This tells NetBox to inject our code into the right column of the page
     def right_page(self):
-        # Grab the current Location object being viewed
         location = self.context.get('object')
-        
-        # Check if this Location has a linked LocationProfile
         try:
             profile = location.profile
         except ObjectDoesNotExist:
             profile = None
-
-        # Pass the profile to our custom HTML template
         return self.render('netbox_ictdesign/location_profile_panel.html', extra_context={
             'profile': profile,
         })
 
+
+class RackCheckPanel(PluginTemplateExtension):
+    """Space, weight, power, heat and their problems, on a rack's page."""
+
+    models = ['dcim.rack']
+
+    def right_page(self):
+        return self.render('netbox_ictdesign/inc/rack_check.html', extra_context={
+            'check': check_rack(self.context['object']),
+        })
+
+
+class PowerFeedCheckPanel(PluginTemplateExtension):
+    """The load on a power feed against what it can supply, on the feed's page."""
+
+    models = ['dcim.powerfeed']
+
+    def right_page(self):
+        return self.render('netbox_ictdesign/inc/powerfeed_check.html', extra_context={
+            'check': check_power_feed(self.context['object']),
+        })
+
+
 # Register the extensions with NetBox; each half's only when it is switched on
-template_extensions = [LocationProfilePanel] if get_plugin_config('netbox_ictdesign', 'facilities') else []
+template_extensions = []
+if get_plugin_config('netbox_ictdesign', 'facilities'):
+    template_extensions += [LocationProfilePanel, RackCheckPanel, PowerFeedCheckPanel]

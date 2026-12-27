@@ -1,4 +1,9 @@
+from core.models import Job
+from django.contrib import messages
+from django.shortcuts import redirect, render
+from django.views import View
 from netbox.views import generic
+from utilities.views import ConditionalLoginRequiredMixin
 from utilities.views import register_model_view
 
 from . import forms, models, tables
@@ -55,3 +60,31 @@ class LocationProfileListView(generic.ObjectListView):
 
 # class SiteProfileDeleteView(generic.ObjectDeleteView):
 #     queryset = models.SiteProfile.objects.all()
+
+# --- Design health -----------------------------------------------------------------------------
+
+
+class HealthReportView(ConditionalLoginRequiredMixin, View):
+    """The latest design health report, and a button that runs it now."""
+
+    def get(self, request):
+        from .jobs import NAME
+
+        jobs = Job.objects.filter(name=NAME).order_by('-created')
+        latest = jobs.filter(status='completed').first()
+        return render(request, 'netbox_ictdesign/health.html', {
+            'job': latest,
+            'pending': jobs.filter(status__in=('pending', 'scheduled', 'running')).filter(
+                interval__isnull=True).first(),
+            'report': (latest.data or {}) if latest else {},
+        })
+
+    def post(self, request):
+        from .jobs import DesignHealthReport
+
+        if not request.user.has_perm('core.add_job'):
+            messages.error(request, 'You need permission to add jobs to run the health report.')
+        else:
+            DesignHealthReport.enqueue(user=request.user)
+            messages.success(request, 'The design health report is queued; reload in a moment.')
+        return redirect('plugins:netbox_ictdesign:health')

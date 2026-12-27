@@ -1,0 +1,14 @@
+{% if problems %}
+  <ul class="list-group list-group-flush">
+    {% for p in problems %}
+      <li class="list-group-item">
+        <span class="badge text-bg-{% if p.severity == 'error' %}red{% else %}yellow{% endif %}">{{ p.severity }}</span>
+        <span class="text-muted">{{ p.kind }}</span>
+        {{ p.message }}
+        {% if p.source %}<div class="small text-muted">{{ p.source }}</div>{% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <div class="card-body text-muted">No problems found.</div>
+{% endif %}

@@ -13,7 +13,7 @@ ICT design, built on [ictdesign](https://github.com/eronlloyd/ictdesign). It has
 
 ## Installation
 
-The plugin needs NetBox 4.7 or later on Python 3.14 (see [COMPATIBILITY.md](COMPATIBILITY.md)). Install it
+The plugin needs NetBox 4.7 or later on Python 3.12 or later (see [COMPATIBILITY.md](COMPATIBILITY.md)). Install it
 into NetBox's virtual environment, which also installs ictdesign from PyPI. Until the plugin is on PyPI,
 install it from GitHub:
 
@@ -30,6 +30,7 @@ PLUGINS_CONFIG = {
     "netbox_ictdesign": {
         "facilities": True,  # False hides the facilities menus and panels
         "optical": True,
+        "health_report": True,  # False stops the daily design health report
     },
 }
 ```
@@ -41,6 +42,22 @@ python manage.py migrate netbox_ictdesign
 
 Quantities are entered in the unit of your choice (square feet or square meters, feet or meters, psf or kPa)
 and also stored in metric, the units ictdesign works in.
+
+## Design checks
+
+The facilities half checks what NetBox already holds, with no data entry:
+
+- **Racks**: space, overlaps, weight against the rack's rating, power and airflow, checked by
+  `ictdesign.spaces.racks`. The power budget is the available power of the rack's active
+  primary feeds; redundant feeds back them up and add nothing. The rack's heat (its allocated
+  draw) is checked against the lower of its cooling capacity and its active cooling feeds.
+- **Power feeds**: the allocated draw downstream of a feed, as NetBox sums it, against the
+  feed's available power.
+
+Each rack and power feed page shows a *Design check* panel. **ICT Design > Design health**
+lists every problem in the latest report, which runs once a day and on demand with *Run now*
+(this needs permission to add jobs). The report is kept in its job's data, so it changes
+nothing in NetBox.
 
 ## Testing
 
