@@ -16,13 +16,18 @@ concurrency:
   cancel-in-progress: true
 jobs:
   netbox:
-    name: NetBox ${{ matrix.netbox }}
+    name: NetBox ${{ matrix.netbox }}${{ matrix.library != 'main' && format(', ictdesign {0}', matrix.library) || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         netbox: [v4.7.7, latest]
+        library: [main]
+        include:
+          # The PON views need the library's next minor version (site PON, ictdesign 0.7).
+          - netbox: v4.7.7
+            library: release/0.7
     env:
       NETBOX_URL: http://localhost:8000
       NETBOX_TOKEN: 0123456789abcdef0123456789abcdef01234567  # a throwaway NetBox in this job
@@ -31,6 +36,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: eronlloyd/ictdesign
+          ref: ${{ matrix.library }}
           path: ictdesign
       - uses: astral-sh/setup-uv@v7
       - name: Build wheels

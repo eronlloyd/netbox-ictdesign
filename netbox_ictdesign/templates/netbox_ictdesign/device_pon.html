@@ -1,0 +1,54 @@
+{% extends 'dcim/device/base.html' %}
+
+{% block content %}
+<div class="row">
+  <div class="col col-md-12">
+    <div class="card">
+      <h2 class="card-header">
+        {% if is_olt %}PON trees{% else %}Loss ladder{% endif %}
+        <span class="badge text-bg-secondary ms-2" title="Splices are counted at each end of a run and wherever it changes cable, from NetBox's cables and lengths">approximate</span>
+      </h2>
+      {% if not is_olt and drawings %}
+        <div class="card-body pb-0">
+          <div class="btn-group btn-group-sm" role="group" aria-label="Direction">
+            <a href="?direction=downstream" class="btn btn-outline-primary{% if direction == 'downstream' %} active{% endif %}">Downstream</a>
+            <a href="?direction=upstream" class="btn btn-outline-primary{% if direction == 'upstream' %} active{% endif %}">Upstream</a>
+          </div>
+        </div>
+      {% endif %}
+      {% for port, svg in drawings %}
+        <div class="card-body">
+          {% if port %}<h3 class="h6"><a href="{{ port.get_absolute_url }}">{{ port }}</a></h3>{% endif %}
+          <div class="ictdesign-drawing" style="overflow-x: auto; background: #fff;">{{ svg }}</div>
+        </div>
+      {% empty %}
+        <div class="card-body text-muted">Nothing to draw until the problems below are fixed.</div>
+      {% endfor %}
+    </div>
+    {% if rows %}
+    <div class="card">
+      <h2 class="card-header">Power budgets</h2>
+      <table class="table table-hover">
+        <thead><tr><th>ONT</th><th>Fiber</th><th>Most loss down</th><th>Most loss up</th><th>Receiver margin</th><th></th></tr></thead>
+        <tbody>
+        {% for r in rows %}
+          <tr>
+            <td>{% if r.ont %}<a href="{{ r.ont.get_absolute_url }}">{{ r.name }}</a>{% else %}{{ r.name }}{% endif %}</td>
+            <td>{{ r.length_m|floatformat:"-1" }} m</td>
+            <td>{{ r.down_db|floatformat:2 }} dB</td>
+            <td>{{ r.up_db|floatformat:2 }} dB</td>
+            <td>{{ r.margin_db|floatformat:1 }} dB</td>
+            <td>{% if r.passes %}<span class="badge text-bg-success">passes</span>{% else %}<span class="badge text-bg-danger">fails</span>{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+    <div class="card">
+      <h2 class="card-header">PON check</h2>
+      {% include 'netbox_ictdesign/inc/problems.html' with problems=problems %}
+    </div>
+  </div>
+</div>
+{% endblock %}

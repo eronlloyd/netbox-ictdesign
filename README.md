@@ -71,6 +71,28 @@ lists every problem in the latest report, which runs once a day and on demand wi
 (this needs permission to add jobs). The report is kept in its job's data, so it changes
 nothing in NetBox.
 
+## PON trees and loss ladders
+
+The optical half reads a PON from NetBox and draws it with `ictdesign.network.pon.osp_views`
+(needs ictdesign 0.7). Record the plant with these device roles:
+
+- **`olt`**: its interfaces of a PON type (`gpon`, `xgs-pon` and so on) are its PON ports. Give
+  it, or its device type, a text custom field `pon_class` with the optical path loss class
+  (such as `xgs-pon-n2`); without one, a `gpon` port is taken as `gpon-b-plus` and an
+  `xgs-pon` port as `xgs-pon-n1`.
+- **`splitter`**: one rear port, its input, with a position per output, and a front port for
+  each output mapped to its position.
+- **`ont`**: one PON interface.
+
+Each splitter and ONT is traced upstream through patch panels and splice closures (role
+`splice-closure` or `closure`) to the OLT port or splitter output that feeds it, and each cable
+needs a length. An OLT's *PON* tab draws the tree of each lit port with every ONT's budget and
+margin; an ONT's *PON* tab draws its loss ladder, downstream or upstream. Both list what the
+check finds, such as a path that loses too little and needs an attenuator. The losses are
+approximate until the plugin records fiber strands and splices: a splice is counted at each end
+of a run and wherever it changes cable, so a run patched through a panel counts a splice there
+as well as the panel's connector.
+
 ## Testing
 
 The plugin's tests run inside NetBox. With the plugin installed in a NetBox development
