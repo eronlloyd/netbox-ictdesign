@@ -1,6 +1,6 @@
 import django_tables2 as tables
-from netbox.tables import NetBoxTable
-from .models import LocationProfile
+from netbox.tables import NetBoxTable, columns
+from .models import CableTray, LocationProfile, TrayRecord
 
 class LocationProfileTable(NetBoxTable):
     # Make the Location name a clickable link
@@ -44,3 +44,32 @@ class LocationProfileTable(NetBoxTable):
 #             'total_building_area', 'total_building_area_unit', 'actions',
 #         )
 #         default_columns = ('site', 'risk_profile', 'total_building_area', 'total_building_area_unit')
+
+
+class TrayRecordTable(NetBoxTable):
+    name = tables.Column(linkify=True)
+    location = tables.Column(linkify=True)
+    tray_count = tables.Column(verbose_name='Trays')
+    over_count = tables.Column(verbose_name='Over the limit')
+    tags = columns.TagColumn(url_name='plugins:netbox_ictdesign:trayrecord_list')
+
+    class Meta(NetBoxTable.Meta):
+        model = TrayRecord
+        fields = ('pk', 'id', 'name', 'location', 'description', 'as_of', 'tray_count',
+                  'over_count', 'tags', 'actions')
+        default_columns = ('name', 'location', 'tray_count', 'over_count', 'as_of')
+
+
+class CableTrayTable(NetBoxTable):
+    name = tables.Column(linkify=True)
+    record = tables.Column(linkify=True)
+    status = columns.ChoiceFieldColumn()
+    actions = columns.ActionsColumn(actions=('edit', 'changelog'))
+    tags = columns.TagColumn(url_name='plugins:netbox_ictdesign:cabletray_list')
+
+    class Meta(NetBoxTable.Meta):
+        model = CableTray
+        fields = ('pk', 'id', 'name', 'record', 'width_mm', 'depth_mm', 'elevation_mm', 'cables',
+                  'fill_pct', 'limit_pct', 'status', 'tags', 'actions')
+        default_columns = ('name', 'record', 'width_mm', 'depth_mm', 'cables', 'fill_pct',
+                           'limit_pct', 'status')

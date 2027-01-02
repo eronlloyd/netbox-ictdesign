@@ -1,0 +1,37 @@
+{% extends 'generic/object.html' %}
+{% load form_helpers %}
+
+{% block content %}
+<div class="row">
+  <div class="col col-md-8">
+    {% if found %}
+    <div class="card">
+      <h2 class="card-header">What the log does</h2>
+      <ul class="list-group list-group-flush">
+        {% for x in found.done|slice:":200" %}<li class="list-group-item">{{ x }}</li>{% empty %}<li class="list-group-item text-muted">Nothing: no row could be applied.</li>{% endfor %}
+        {% if found.done|length > 200 %}<li class="list-group-item text-muted">And {{ found.done|length|add:"-200" }} more.</li>{% endif %}
+      </ul>
+      {% if found.skipped %}<div class="card-body">{{ found.skipped }} row{{ found.skipped|pluralize }} skipped: the record already shows their day.</div>{% endif %}
+    </div>
+    {% if found.refused %}<div class="card">
+      <h2 class="card-header text-danger">Refused, not guessed</h2>
+      <ul class="list-group list-group-flush">{% for x in found.refused %}<li class="list-group-item">{{ x }}</li>{% endfor %}</ul>
+    </div>{% endif %}
+    {% endif %}
+    <form method="post" enctype="multipart/form-data" class="card">
+      {% csrf_token %}
+      <h2 class="card-header">Closed tickets</h2>
+      <div class="card-body">
+        <p>Columns: <code>date, ticket, action, assembly, route, tray_tier, quantity, cable, to_route, to_tray_tier</code>. An action is <code>install</code>, <code>decommission</code>, <code>remove</code> or <code>move</code>.</p>
+        {% for e in form.non_field_errors %}<div class="alert alert-danger">{{ e }}</div>{% endfor %}
+        {% render_field form.file %}
+        {% render_field form.log %}
+        {% render_field form.through %}
+        {% if found.refused %}{% render_field form.leave_out %}{% endif %}
+        <button type="submit" name="check" value="1" class="btn btn-{% if found.done %}outline-{% endif %}primary">Check the log</button>
+        {% if found.done %}<button type="submit" name="apply" value="1" class="btn btn-primary">Apply {{ found.done|length }} row{{ found.done|length|pluralize }}</button>{% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock content %}

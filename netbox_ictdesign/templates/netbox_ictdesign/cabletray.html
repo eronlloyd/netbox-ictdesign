@@ -1,0 +1,70 @@
+{% extends 'generic/object.html' %}
+{% load helpers %}
+
+{% block breadcrumbs %}
+  {{ block.super }}
+  <li class="breadcrumb-item"><a href="{{ object.record.get_absolute_url }}">{{ object.record }}</a></li>
+{% endblock breadcrumbs %}
+
+{% block content %}
+<div class="row">
+  <div class="col col-md-5">
+    <div class="card">
+      <h2 class="card-header">Tray</h2>
+      <table class="table table-hover attr-table">
+        <tr><th scope="row">State</th><td>{% badge object.get_status_display bg_color=object.get_status_color %}</td></tr>
+        <tr><th scope="row">Fill at its fullest</th><td>{{ object.fill_pct }}%{% if object.limit_pct is not None %} of a {{ object.limit_pct }}% limit{% endif %}</td></tr>
+        <tr><th scope="row">Cables there</th><td>{{ object.cables }}</td></tr>
+        <tr><th scope="row">Size</th><td>{{ object.width_mm }} x {{ object.depth_mm }} mm</td></tr>
+        <tr><th scope="row">Elevation</th><td>{{ object.elevation_mm }} mm</td></tr>
+        <tr><th scope="row">Record</th><td>{{ object.record|linkify }}</td></tr>
+        <tr><th scope="row">Location</th><td>{{ object.record.location|linkify|placeholder }}</td></tr>
+        <tr><th scope="row">Up to date to</th><td>{{ object.record.as_of|isodate|placeholder }}</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h2 class="card-header">What is in it</h2>
+      <table class="table table-hover">
+        <thead><tr><th>Cable</th><th>In use</th><th>To pull out</th></tr></thead>
+        <tbody>{% for name, active, out in assemblies %}<tr><td>{{ name }}</td><td>{{ active }}</td><td>{% if out %}{{ out }}{% else %}{{ ''|placeholder }}{% endif %}</td></tr>
+        {% empty %}<tr><td colspan="3" class="text-muted">No cables.</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+    {% include 'inc/panels/comments.html' %}
+    {% include 'inc/panels/tags.html' %}
+    {% include 'inc/panels/custom_fields.html' %}
+  </div>
+  <div class="col col-md-7">
+    {% if section %}
+    <div class="card">
+      <h2 class="card-header">Cross-section at its fullest</h2>
+      <div class="card-body"><div style="overflow-x: auto; background: #fff;">{{ section }}</div></div>
+    </div>
+    <div class="card">
+      <h2 class="card-header">Where its cables go</h2>
+      <div class="card-body"><div style="overflow-x: auto; background: #fff;">{{ plan }}</div></div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+<div class="row">
+  <div class="col col-md-12">
+    <div class="card">
+      <h2 class="card-header">Cables <span class="badge text-bg-secondary">{{ cables|length }} row{{ cables|length|pluralize }}</span></h2>
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <thead><tr><th>Cable</th><th>Assembly</th><th>Count</th><th>Tray tier</th><th>From</th><th>To</th><th>State</th></tr></thead>
+          <tbody>{% for c in cables %}
+            <tr>
+              <td>{{ c.cable|placeholder }}</td><td>{{ c.assembly }}</td><td>{{ c.quantity }}</td><td>{{ c.tray_tier }}</td>
+              <td>{% if c.a_object %}{{ c.a_object|linkify }}{% else %}{{ c.a }}{% endif %}</td>
+              <td>{% if c.b_object %}{{ c.b_object|linkify }}{% else %}{{ c.b }}{% endif %}</td>
+              <td>{% if c.status == 'decommissioning' %}<span class="badge text-bg-warning">Pull out</span>{% else %}In use{% endif %}</td>
+            </tr>
+          {% endfor %}</tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock content %}

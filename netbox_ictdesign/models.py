@@ -1,9 +1,13 @@
+import datetime
 from decimal import Decimal
 
-from django.db import models
+from django.core.exceptions import ValidationError
+from django.db import models, transaction
+from django.urls import reverse
 from netbox.models import NetBoxModel
 from utilities.choices import ChoiceSet
 
+from . import trays
 from .utils import convert_uom
 
 
@@ -373,3 +377,115 @@ class LocationProfile(NetBoxModel):
     @property
     def floor_load_kn_m2(self):
         return self._floor_load_kn_m2
+
+
+class TrayRecord(NetBoxModel):
+    """The cable trays of a hall as a tray study file: its racks, trays and cables. The plugin
+    makes a ``CableTray`` for each tray in it, and closed tickets keep it up to date
+    (``trays.apply_tickets``)."""
+
+    name = models.CharField(max_length=100, unique=True)
+    location = models.ForeignKey(
+        to='dcim.Location', on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+        help_text="Where the hall is; its racks are linked by name"
+    )
+    description = models.CharField(max_length=200, blank=True)
+    data = models.JSONField(
+        verbose_name='tray study',
+        help_text="A tray study file (JSON), as ictutils tray-study reads"
+    )
+    as_of = models.DateField(
+        null=True, blank=True, editable=False, verbose_name='up to date to',
+        help_text="The last day whose closed tickets the record shows"
+    )
+
+    class Meta:
+        ordering = ('name',)
+
+    def __str__(self):
+        return self.name
+
+    def get_absolute_url(self):
+        return reverse('plugins:netbox_ictdesign:trayrecord', args=[self.pk])
+
+    def clean(self):
+        super().clean()
+        if not trays.available():
+            raise ValidationError('Tray records need ictdesign 0.7 or later.')
+        try:
+            trays.standing(self.data)
+        except ValueError as e:
+            raise ValidationError({'data': str(e)}) from e
+
+    def save(self, *args, **kwargs):
+        """Save the study and bring its trays into step with it, all or nothing."""
+        as_of = self.data.get('as_of') if isinstance(self.data, dict) else None
+        self.as_of = datetime.date.fromisoformat(as_of) if as_of else None
+        with transaction.atomic():
+            super().save(*args, **kwargs)
+            self.sync_trays()
+
+    def sync_trays(self):
+        """One ``CableTray`` for each tray of the study. A tray keeps its page, its notes and its
+        tags for as long as the study has one of its name."""
+        rows = {r.pop('name'): r for r in trays.tray_rows(trays.standing(self.data))}
+        for tray in self.trays.all():
+            row = rows.pop(tray.name, None)
+            if row is None:
+                tray.delete()
+            elif any(float(getattr(tray, k) or 0) != (v or 0) if k != 'status' else tray.status != v
+                     for k, v in row.items()):
+                tray.snapshot()
+                for k, v in row.items():
+                    setattr(tray, k, v)
+                tray.save()
+        for name, row in rows.items():
+            CableTray.objects.create(record=self, name=name, **row)
+
+
+class TrayStatusChoices(ChoiceSet):
+    """The library's words for how full a tray is (``ictdesign.routing.branches.STATUSES``)."""
+
+    CHOICES = (
+        ('ok', 'Room left', 'green'),
+        ('dense', 'Past the target', 'orange'),
+        ('over', 'Over the limit', 'red'),
+    )
+
+
+class CableTray(NetBoxModel):
+    """One cable tray of a ``TrayRecord``, with a page of its own. Its size and fill come from the
+    record; its notes and tags are the technicians'."""
+
+    record = models.ForeignKey(to='TrayRecord', on_delete=models.CASCADE, related_name='trays')
+    name = models.CharField(max_length=100)
+    width_mm = models.PositiveIntegerField(editable=False, verbose_name='width (mm)')
+    depth_mm = models.PositiveIntegerField(editable=False, verbose_name='depth (mm)')
+    elevation_mm = models.IntegerField(editable=False, verbose_name='elevation (mm)')
+    cables = models.PositiveIntegerField(editable=False, default=0)
+    fill_pct = models.DecimalField(
+        max_digits=6, decimal_places=1, editable=False, default=0, verbose_name='fill (%)'
+    )
+    limit_pct = models.DecimalField(
+        max_digits=6, decimal_places=1, null=True, editable=False, verbose_name='limit (%)'
+    )
+    status = models.CharField(
+        max_length=10, choices=TrayStatusChoices, default='ok', editable=False, verbose_name='state'
+    )
+    comments = models.TextField(blank=True, verbose_name='notes')
+
+    class Meta:
+        ordering = ('record', 'name')
+        constraints = (
+            models.UniqueConstraint(fields=('record', 'name'),
+                                    name='%(app_label)s_%(class)s_unique_record_name'),
+        )
+
+    def __str__(self):
+        return self.name
+
+    def get_absolute_url(self):
+        return reverse('plugins:netbox_ictdesign:cabletray', args=[self.pk])
+
+    def get_status_color(self):
+        return TrayStatusChoices.colors.get(self.status)
