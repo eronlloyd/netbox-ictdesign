@@ -93,6 +93,30 @@ approximate until the plugin records fiber strands and splices: a splice is coun
 of a run and wherever it changes cable, so a run patched through a panel counts a splice there
 as well as the panel's connector.
 
+## Cable trays
+
+**ICT Design > Tray Records** keeps the cable trays of a hall as they stand (needs ictdesign 0.7).
+Add a record from a tray study file, the JSON that `ictutils tray-study` reads, and NetBox makes a
+**Cable Tray** for each tray in it. A tray's page is for the technician at the ladder: its state, its
+fill against the limit, its cross-section where it is fullest, where its cables go, and every cable
+with both ends, linked to the devices and racks of those names in the record's location. Notes and
+tags on a tray stay when the study changes.
+
+Keep a record current from your ticketing system. Its *Closed tickets* tab takes a CSV export, shows
+what each row does, and applies it when you say so. A row that names no known cable or route is
+refused with the reason, never guessed, and stops the log until you leave it out. An unplugged cable
+fills the tray until a `remove` ticket says it was pulled out. The record's change log in NetBox keeps
+each version. A script can do the same:
+
+```sh
+jq -n --rawfile log tickets.csv '{log: $log, dry_run: true}' |
+  curl -X POST -H "Authorization: Token $TOKEN" -H "Content-Type: application/json" --data @- \
+    "$NETBOX_URL/api/plugins/ictdesign/tray-records/1/tickets/"
+```
+
+Leave out `dry_run` to save. The answer lists the rows `done` and `refused`; with any refused it is a
+409 and nothing is saved, unless `leave_out` is true.
+
 ## Testing
 
 The plugin's tests run inside NetBox. With the plugin installed in a NetBox development

@@ -1,0 +1,61 @@
+{% extends 'generic/object.html' %}
+{% load helpers %}
+
+{% block content %}
+<div class="row">
+  <div class="col col-md-12">
+    <div class="card">
+      <h2 class="card-header">Trays</h2>
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <thead><tr><th>Tray</th><th>State</th><th>Cables</th><th>Fill</th><th>Limit</th><th>Size</th></tr></thead>
+          <tbody>
+          {% for t in trays %}
+            <tr>
+              <td>{{ t|linkify }}</td>
+              <td>{% badge t.get_status_display bg_color=t.get_status_color %}</td>
+              <td>{{ t.cables }}</td>
+              <td>{{ t.fill_pct }}%</td>
+              <td>{% if t.limit_pct is not None %}{{ t.limit_pct }}%{% else %}{{ ''|placeholder }}{% endif %}</td>
+              <td>{{ t.width_mm }} x {{ t.depth_mm }} mm</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <h2 class="card-header">Plan</h2>
+      {% if plan %}<div class="card-body"><div style="overflow-x: auto; background: #fff;">{{ plan }}</div></div>
+      {% else %}<div class="card-body text-muted">No cable is in the trays yet.</div>{% endif %}
+    </div>
+  </div>
+</div>
+<div class="row">
+  <div class="col col-md-6">
+    <div class="card">
+      <h2 class="card-header">Record</h2>
+      <table class="table table-hover attr-table">
+        <tr><th scope="row">Location</th><td>{{ object.location|linkify|placeholder }}</td></tr>
+        <tr><th scope="row">Description</th><td>{{ object.description|placeholder }}</td></tr>
+        <tr><th scope="row">Up to date to</th><td>{{ object.as_of|isodate|placeholder }}</td></tr>
+        <tr><th scope="row">Tray study</th><td><a href="{% url 'plugins:netbox_ictdesign:trayrecord_file' pk=object.pk %}">Download (JSON)</a></td></tr>
+      </table>
+    </div>
+    {% include 'inc/panels/custom_fields.html' %}
+    {% include 'inc/panels/tags.html' %}
+  </div>
+  <div class="col col-md-6">
+    <div class="card">
+      <h2 class="card-header">Problems</h2>
+      <ul class="list-group list-group-flush">
+        {% for p in problems %}<li class="list-group-item">{{ p }}</li>{% empty %}<li class="list-group-item text-muted">None found.</li>{% endfor %}
+      </ul>
+    </div>
+    {% if notes %}<div class="card">
+      <h2 class="card-header">Notes</h2>
+      <ul class="list-group list-group-flush">{% for n in notes %}<li class="list-group-item">{{ n }}</li>{% endfor %}</ul>
+    </div>{% endif %}
+  </div>
+</div>
+{% endblock content %}
